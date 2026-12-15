@@ -127,25 +127,53 @@ def _subtree_indices(root: int, children: Dict[int, List[int]]) -> List[int]:
     return sorted(visited)
 
 
+def _contiguous_block_containing(indices: List[int], anchor: int) -> List[int]:
+    """The maximal run of consecutive integers in sorted ``indices`` that holds ``anchor``."""
+    position = indices.index(anchor)
+    start = position
+    while start > 0 and indices[start - 1] == indices[start] - 1:
+        start -= 1
+    end = position
+    while end + 1 < len(indices) and indices[end + 1] == indices[end] + 1:
+        end += 1
+    return indices[start : end + 1]
+
+
 def sentence_to_bio(
     sentence: ConllSentence,
     karaka_to_propbank: Optional[Dict[str, str]] = None,
+    predicate_index: Optional[int] = None,
 ) -> List[str]:
     """Convert a parsed sentence's Karaka dependencies into BIO PropBank tags.
 
-    For every token whose DEPREL carries a mapped Karaka code, its full
-    dependency subtree (itself plus all transitive dependents) becomes the
-    argument span: the lowest-indexed token in that span is tagged
-    ``B-<ROLE>`` and the rest ``I-<ROLE>``. Tokens outside any argument span
-    (including predicate heads) are tagged ``O`` — the predicate is signalled
-    separately via the predicate-indicator feature, not a BIO label.
+    Only Karaka relations whose HEAD is the frame's predicate become
+    arguments: in a multi-clause sentence, the k1/k2/... dependents of an
+    embedded verb (a relative clause, a participle) belong to *that* verb's
+    frame, not this one. ``predicate_index`` is 0-indexed; when omitted, the
+    dependency root is used (see :func:`find_predicate_index`), and when the
+    sentence has no root at all every Karaka relation is used.
+
+    Each argument's span is its dependency subtree (itself plus all
+    transitive dependents). If that subtree is discontinuous, only the
+    contiguous block containing the Karaka-bearing token is tagged, so the
+    output is always well-formed BIO (an ``I-X`` never follows ``O``). The
+    first token of the span is ``B-<ROLE>``, the rest ``I-<ROLE>``. Tokens
+    outside any argument span (including the predicate itself) are ``O`` —
+    the predicate is signalled separately via the predicate-indicator
+    feature, not a BIO label.
     """
     karaka_to_propbank = karaka_to_propbank or load_karaka_to_propbank()
     n = len(sentence)
     tags: List[str] = ["O"] * n
     children = _build_children_map(sentence.heads)
 
+    if predicate_index is None:
+        predicate_index = find_predicate_index(sentence)
+    predicate_head = None if predicate_index is None else predicate_index + 1
+
     for i, deprel in enumerate(sentence.deprels, start=1):
+        if predicate_head is not None and sentence.heads[i - 1] != predicate_head:
+            continue
         karaka = _extract_karaka(deprel)
         if karaka is None:
             continue
@@ -153,7 +181,7 @@ def sentence_to_bio(
         if role is None:
             continue
 
-        span = _subtree_indices(i, children)
+        span = _contiguous_block_containing(_subtree_indices(i, children), i)
         for position, token_idx in enumerate(span):
             prefix = "B" if position == 0 else "I"
             tags[token_idx - 1] = f"{prefix}-{role}"
@@ -195,7 +223,7 @@ def build_examples_from_conllu(
         if predicate_index is None:
             continue
 
-        bio_tags = sentence_to_bio(sentence, karaka_to_propbank)
+        bio_tags = sentence_to_bio(sentence, karaka_to_propbank, predicate_index)
         morph = morphology_extractor.extract(sentence.tokens)
 
         examples.append(

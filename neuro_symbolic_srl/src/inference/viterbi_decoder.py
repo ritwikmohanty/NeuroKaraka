@@ -8,6 +8,13 @@ most one span of each core argument role (ARG0, ARG1): a linear-chain CRF's
 Markov transitions cannot express that *global* constraint on their own, so
 if decoding still yields more than one span of a constrained role, the
 highest-scoring span is kept and the rest are demoted to ``O``.
+
+``decode`` also applies hard BIO well-formedness constraints at search time
+(:func:`bio_transition_constraints`): ``I-X`` may only follow ``B-X`` or
+``I-X``, and a sequence may not start with ``I-X``. The learned transition
+matrix usually discovers this on its own, but nothing forces it to — with
+little training data (or an untrained CRF) unconstrained Viterbi can emit
+orphan ``I-`` tags, which span extraction then silently drops.
 """
 from __future__ import annotations
 
@@ -64,6 +71,31 @@ def viterbi_decode(
     path.reverse()
 
     return path, best_score
+
+
+def bio_transition_constraints(
+    label_list: Sequence[str], penalty: float = -10000.0
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Additive penalties that forbid ill-formed BIO sequences.
+
+    Returns ``(transition_penalty, start_penalty)`` of shapes ``(C, C)`` and
+    ``(C,)``: ``penalty`` on every ``from -> I-X`` transition where ``from``
+    is neither ``B-X`` nor ``I-X``, and on starting a sequence in ``I-X``.
+    Uses the same large *finite* negative value as the ontology mask (see
+    ``crf_layer.py`` for why ``-inf`` is avoided).
+    """
+    num_labels = len(label_list)
+    transition_penalty = torch.zeros(num_labels, num_labels)
+    start_penalty = torch.zeros(num_labels)
+    for to_index, to_label in enumerate(label_list):
+        if not to_label.startswith("I-"):
+            continue
+        role = to_label[2:]
+        start_penalty[to_index] = penalty
+        for from_index, from_label in enumerate(label_list):
+            if from_label not in (f"B-{role}", f"I-{role}"):
+                transition_penalty[from_index, to_index] = penalty
+    return transition_penalty, start_penalty
 
 
 def batch_viterbi_decode(
@@ -165,8 +197,13 @@ def decode(
     label_list: List[str],
     mask: Optional[torch.Tensor] = None,
     unique_roles: Sequence[str] = ("ARG0", "ARG1"),
+    enforce_bio: bool = True,
 ) -> List[str]:
-    """Full decode pipeline: Viterbi search -> label strings -> uniqueness post-processing."""
+    """Full decode pipeline: (BIO-constrained) Viterbi search -> label strings -> uniqueness post-processing."""
+    if enforce_bio:
+        transition_penalty, start_penalty = bio_transition_constraints(label_list)
+        transitions = transitions + transition_penalty.to(transitions.device)
+        start_transitions = start_transitions + start_penalty.to(start_transitions.device)
     label_indices, _ = viterbi_decode(
         emissions, transitions, start_transitions, end_transitions, mask
     )

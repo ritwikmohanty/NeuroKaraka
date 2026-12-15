@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="856" height="472" viewBox="0 0 856 472" role="img" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif">
+<title>ONNX INT8 latency by thread count and sentence length</title><desc>p50, p95 and p99 latency in milliseconds of the quantized encoder graph on CPU.</desc>
+<rect x="0.5" y="0.5" width="855" height="471" rx="12" fill="#ffffff" stroke="rgba(11,11,11,0.10)"/>
+<text x="24.0" y="34.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">Latency of the INT8 ONNX graph by intra-op thread count</text>
+<text x="24.0" y="54.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">2,000 requests per bar group, interleaved over 10 rounds · Apple M1 · onnxruntime 1.30.0 · AC power, load avg 4.2→6.9</text>
+<rect x="24.0" y="75.0" width="10" height="10" rx="2" fill="#84b9f3"/>
+<text x="39.0" y="84.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">p50</text>
+<rect x="78.6" y="75.0" width="10" height="10" rx="2" fill="#2370cd"/>
+<text x="93.6" y="84.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">p95</text>
+<rect x="133.2" y="75.0" width="10" height="10" rx="2" fill="#0e3d7e"/>
+<text x="148.2" y="84.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">p99</text>
+<line x1="64.0" y1="354.0" x2="760.0" y2="354.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56.0" y="358.0" font-size="11" fill="#666666" text-anchor="end" font-weight="400">0</text>
+<line x1="64.0" y1="291.1" x2="760.0" y2="291.1" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56.0" y="295.1" font-size="11" fill="#666666" text-anchor="end" font-weight="400">20</text>
+<line x1="64.0" y1="228.3" x2="760.0" y2="228.3" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56.0" y="232.3" font-size="11" fill="#666666" text-anchor="end" font-weight="400">40</text>
+<line x1="64.0" y1="165.4" x2="760.0" y2="165.4" stroke="#e7e7e7" stroke-width="1"/>
+<text x="56.0" y="169.4" font-size="11" fill="#666666" text-anchor="end" font-weight="400">60</text>
+<text x="18" y="244.0" font-size="11" fill="#666666" text-anchor="middle" transform="rotate(-90 18 244.0)">ms</text>
+<text x="172.0" y="120.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">short: 4 words / 7 subwords</text>
+<path d="M77.0,354.0 v-43.9 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v43.9 z" fill="#84b9f3"><title>short, 1 thread(s), p50: 15.2 ms</title></path>
+<path d="M93.0,354.0 v-53.3 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v53.3 z" fill="#2370cd"><title>short, 1 thread(s), p95: 18.2 ms</title></path>
+<path d="M109.0,354.0 v-113.3 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v113.3 z" fill="#0e3d7e"><title>short, 1 thread(s), p99: 37.3 ms</title></path>
+<text x="100.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">1 thread</text>
+<text x="100.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 18.2</text>
+<path d="M149.0,354.0 v-30.4 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v30.4 z" fill="#84b9f3"><title>short, 2 thread(s), p50: 10.9 ms</title></path>
+<path d="M165.0,354.0 v-59.4 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v59.4 z" fill="#2370cd"><title>short, 2 thread(s), p95: 20.2 ms</title></path>
+<path d="M181.0,354.0 v-98.5 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v98.5 z" fill="#0e3d7e"><title>short, 2 thread(s), p99: 32.6 ms</title></path>
+<text x="172.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2 threads</text>
+<text x="172.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 20.2</text>
+<path d="M221.0,354.0 v-34.6 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v34.6 z" fill="#84b9f3"><title>short, 4 thread(s), p50: 12.3 ms</title></path>
+<path d="M237.0,354.0 v-52.9 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v52.9 z" fill="#2370cd"><title>short, 4 thread(s), p95: 18.1 ms</title></path>
+<path d="M253.0,354.0 v-108.8 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v108.8 z" fill="#0e3d7e"><title>short, 4 thread(s), p99: 35.9 ms</title></path>
+<text x="244.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">4 threads</text>
+<text x="244.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 18.1</text>
+<text x="412.0" y="120.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">medium: 7 words / 9 subwords</text>
+<path d="M317.0,354.0 v-45.8 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v45.8 z" fill="#84b9f3"><title>medium, 1 thread(s), p50: 15.8 ms</title></path>
+<path d="M333.0,354.0 v-49.1 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v49.1 z" fill="#2370cd"><title>medium, 1 thread(s), p95: 16.9 ms</title></path>
+<path d="M349.0,354.0 v-57.3 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v57.3 z" fill="#0e3d7e"><title>medium, 1 thread(s), p99: 19.5 ms</title></path>
+<text x="340.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">1 thread</text>
+<text x="340.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 16.9</text>
+<path d="M389.0,354.0 v-32.8 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v32.8 z" fill="#84b9f3"><title>medium, 2 thread(s), p50: 11.7 ms</title></path>
+<path d="M405.0,354.0 v-48.2 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v48.2 z" fill="#2370cd"><title>medium, 2 thread(s), p95: 16.6 ms</title></path>
+<path d="M421.0,354.0 v-61.3 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v61.3 z" fill="#0e3d7e"><title>medium, 2 thread(s), p99: 20.8 ms</title></path>
+<text x="412.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2 threads</text>
+<text x="412.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 16.6</text>
+<path d="M461.0,354.0 v-32.5 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v32.5 z" fill="#84b9f3"><title>medium, 4 thread(s), p50: 11.6 ms</title></path>
+<path d="M477.0,354.0 v-48.0 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v48.0 z" fill="#2370cd"><title>medium, 4 thread(s), p95: 16.5 ms</title></path>
+<path d="M493.0,354.0 v-69.5 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v69.5 z" fill="#0e3d7e"><title>medium, 4 thread(s), p99: 23.4 ms</title></path>
+<text x="484.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">4 threads</text>
+<text x="484.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 16.5</text>
+<text x="652.0" y="120.0" font-size="12" fill="#191919" text-anchor="middle" font-weight="600">long: 22 words / 24 subwords</text>
+<path d="M557.0,354.0 v-103.7 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v103.7 z" fill="#84b9f3"><title>long, 1 thread(s), p50: 34.3 ms</title></path>
+<path d="M573.0,354.0 v-121.8 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v121.8 z" fill="#2370cd"><title>long, 1 thread(s), p95: 40.0 ms</title></path>
+<path d="M589.0,354.0 v-197.7 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v197.7 z" fill="#0e3d7e"><title>long, 1 thread(s), p99: 64.2 ms</title></path>
+<text x="580.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">1 thread</text>
+<text x="580.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 40.0</text>
+<path d="M629.0,354.0 v-64.0 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v64.0 z" fill="#84b9f3"><title>long, 2 thread(s), p50: 21.6 ms</title></path>
+<path d="M645.0,354.0 v-89.7 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v89.7 z" fill="#2370cd"><title>long, 2 thread(s), p95: 29.8 ms</title></path>
+<path d="M661.0,354.0 v-129.2 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v129.2 z" fill="#0e3d7e"><title>long, 2 thread(s), p99: 42.4 ms</title></path>
+<text x="652.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">2 threads</text>
+<text x="652.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 29.8</text>
+<path d="M701.0,354.0 v-62.7 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v62.7 z" fill="#84b9f3"><title>long, 4 thread(s), p50: 21.2 ms</title></path>
+<path d="M717.0,354.0 v-89.9 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v89.9 z" fill="#2370cd"><title>long, 4 thread(s), p95: 29.9 ms</title></path>
+<path d="M733.0,354.0 v-109.9 a4.0,4.0 0 0 1 4.0,-4.0 h6.0 a4.0,4.0 0 0 1 4.0,4.0 v109.9 z" fill="#0e3d7e"><title>long, 4 thread(s), p99: 36.3 ms</title></path>
+<text x="724.0" y="372.0" font-size="11" fill="#666666" text-anchor="middle" font-weight="400">4 threads</text>
+<text x="724.0" y="388.0" font-size="11" fill="#191919" text-anchor="middle" font-weight="600">p95 29.9</text>
+<line x1="64.0" y1="354.0" x2="760.0" y2="354.0" stroke="#c2c2c2" stroke-width="1"/>
+<line x1="64.0" y1="291.1" x2="760.0" y2="291.1" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="766.0" y="295.1" font-size="11" fill="#666666" text-anchor="start" font-weight="400">target 20 ms</text>
+<text x="24.0" y="432.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">Measures the exported encoder + role-scorer graph only (no ontology mask, Viterbi or WSD).</text>
+<text x="24.0" y="450.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">Thread effects are hardware-dependent: re-run scripts/benchmark_latency.py on the deployment machine.</text>
+</svg>

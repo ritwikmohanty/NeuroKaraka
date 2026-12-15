@@ -7,18 +7,25 @@ per Section 6 Phase 6 of context.txt, the ontology masking matrix generation
 and constrained Viterbi search also stay in native Python (not part of the
 ONNX graph).
 
+The ONNX session runs single-threaded by default
+(``SRL_ONNX_INTRA_OP_THREADS``, default 1): on these short inputs extra
+intra-op threads lowered mean latency but raised p95/p99, so the tail is
+what we optimise for (``scripts/benchmark_latency.py`` reproduces the sweep).
+
 Known limitation: this service has no morphological lemmatizer or
 dependency parser. ``POST /api/v1/parse_frame`` whitespace-tokenizes raw
-text and uses the surface tokens themselves as a lemma proxy (many short
-Hindi nominals are already close to their dictionary form, but inflected
-verbs are not — e.g. "खाया" != its lemma "खाना" — so IndoWordNet-grounded
-lookups for the predicate itself are less reliable here than in the
-CoNLL-U-fed training/testing path, which always supplies gold lemmas).
+text and recovers lemmas with small dictionary-validated suffix-stripping
+guessers (``src/data_pipeline/lemmatizer.py``) — a verb guess for the
+predicate (e.g. "खाया" -> "खाना"), a masculine-oblique noun guess for every
+other token (e.g. "बच्चे" -> "बच्चा") — rather than real morphological
+analysis, so IndoWordNet-grounded lookups are less reliable here than in the
+CoNLL-U-fed training/testing path, which always supplies gold lemmas.
 Predicate auto-detection (when ``target_predicate`` is omitted) is a simple
 "last token" SOV-order heuristic, not real verb identification.
 """
 from __future__ import annotations
 
+import logging
 import os
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -35,6 +42,7 @@ from transformers import AutoTokenizer
 from api.schemas import Argument, ParseFrameRequest, ParseFrameResponse, Predicate
 from src.data_pipeline.lemmatizer import guess_noun_lemma, guess_verb_lemma
 from src.data_pipeline.morphology_extractor import MorphologyExtractor
+from src.inference.frame_utils import expand_word_mask_to_subwords, extract_arguments
 from src.inference.viterbi_decoder import decode, subword_labels_to_word_labels
 from src.models.crf_layer import LinearChainCRF
 from src.models.wsd_head import WSDHead
@@ -53,6 +61,11 @@ ONNX_MODEL_PATH = Path(
 CHECKPOINT_PATH = Path(
     os.environ.get("SRL_CHECKPOINT_PATH", _REPO_ROOT / "checkpoints" / "final_model.pt")
 )
+ONNX_INTRA_OP_THREADS = int(os.environ.get("SRL_ONNX_INTRA_OP_THREADS", "1"))
+# MuRIL's position-embedding table; longer inputs would crash the ONNX graph.
+_BACKBONE_MAX_SUBWORDS = 512
+
+logger = logging.getLogger(__name__)
 
 
 class SRLServiceState:
@@ -79,9 +92,15 @@ class SRLServiceState:
         self.mask_generator = MaskGenerator(hypernym_engine=self.hypernym_engine)
         self.gloss_cache = GlossEmbeddingCache(iwn_client=self.iwn_client)
 
+        session_options = ort.SessionOptions()
+        session_options.intra_op_num_threads = ONNX_INTRA_OP_THREADS
+        session_options.inter_op_num_threads = 1
         self.onnx_session = ort.InferenceSession(
-            str(ONNX_MODEL_PATH), providers=["CPUExecutionProvider"]
+            str(ONNX_MODEL_PATH),
+            sess_options=session_options,
+            providers=["CPUExecutionProvider"],
         )
+        self.max_subwords = min(_BACKBONE_MAX_SUBWORDS, self.tokenizer.model_max_length)
 
         self.crf = LinearChainCRF(num_labels=len(self.label_list))
         self.wsd_head = WSDHead(
@@ -100,6 +119,12 @@ class SRLServiceState:
                     for k, v in state_dict.items()
                     if k.startswith("wsd_head.")
                 }
+            )
+        else:
+            logger.warning(
+                "No checkpoint at %s: CRF transitions and WSD head are randomly "
+                "initialised (the ontology mask is still enforced).",
+                CHECKPOINT_PATH,
             )
         self.crf.eval()
         self.wsd_head.eval()
@@ -140,6 +165,14 @@ class SRLServiceState:
 
         encoding = self.tokenizer(tokens, is_split_into_words=True)
         word_ids = encoding.word_ids()
+        if len(word_ids) > self.max_subwords:
+            raise HTTPException(
+                status_code=422,
+                detail=(
+                    f"text is {len(word_ids)} subword tokens long; "
+                    f"the model accepts at most {self.max_subwords}"
+                ),
+            )
 
         def _expand(word_level: List[int]) -> np.ndarray:
             return np.array(
@@ -170,10 +203,7 @@ class SRLServiceState:
         sense_info = self._disambiguate_sense(predicate_lemma, predicate_hidden)
 
         word_level_mask = self.mask_generator.generate(lemmas, predicate_lemma, case_markers)
-        subword_mask = torch.zeros(1, len(word_ids), len(self.label_list))
-        for i, word_id in enumerate(word_ids):
-            if word_id is not None:
-                subword_mask[0, i] = word_level_mask[word_id]
+        subword_mask = expand_word_mask_to_subwords(word_level_mask, word_ids)
 
         phi = self.crf.combine_emissions(neural_emissions, subword_mask)[0]
         subword_labels = decode(
@@ -214,28 +244,15 @@ class SRLServiceState:
         return {"sense": best_synset.gloss(), "synset_id": best_synset.synset_id()}
 
     def _extract_arguments(self, tokens: List[str], word_labels: List[str]) -> List[Argument]:
-        arguments: List[Argument] = []
-        i, n = 0, len(word_labels)
-        while i < n:
-            tag = word_labels[i]
-            if tag.startswith("B-"):
-                role = tag[2:]
-                start = i
-                j = i + 1
-                while j < n and word_labels[j] == f"I-{role}":
-                    j += 1
-                arguments.append(
-                    Argument(
-                        span=[start, j - 1],
-                        text=" ".join(tokens[start:j]),
-                        karaka=self.propbank_to_karaka.get(role),
-                        role=role,
-                    )
-                )
-                i = j
-            else:
-                i += 1
-        return arguments
+        return [
+            Argument(
+                span=argument["span"],
+                text=argument["text"],
+                karaka=self.propbank_to_karaka.get(argument["role"]),
+                role=argument["role"],
+            )
+            for argument in extract_arguments(tokens, word_labels)
+        ]
 
 
 _state: Optional[SRLServiceState] = None
@@ -246,6 +263,7 @@ async def lifespan(app: FastAPI):
     global _state
     _state = SRLServiceState()
     yield
+    _state.gloss_cache.save_if_dirty()
     _state = None
 
 
