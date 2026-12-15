@@ -60,7 +60,9 @@ selectional_restrictions:
     - "ARG1"
 
 # NOTE on hypernym_categories: the free pyiwn 0.0.5 IndoWordNet data dump only
-# records a HYPERNYMY relation for ~9% of synsets (verified empirically), so
+# records a HYPERNYMY relation for ~9% of synsets (3,522 / 40,360), almost all
+# of them verbs — only 10 of 29,846 noun synsets have one
+# (scripts/ontology_coverage.py), so
 # hypernym_engine.py cannot rely on chain traversal to a root category node
 # alone. These keyword lists are matched against BOTH a synset's own
 # gloss/lemma text and its (possibly empty) hypernym chain, which is why each

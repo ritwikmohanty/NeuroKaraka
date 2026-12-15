@@ -1,0 +1,27 @@
+{
+  "total_synsets": 40360,
+  "synsets_with_hypernym": 3522,
+  "fraction": 0.08726461843409317,
+  "by_pos": {
+    "adjective": {
+      "total": 6285,
+      "with_hypernym": 1,
+      "fraction": 0.00015910898965791568
+    },
+    "adverb": {
+      "total": 531,
+      "with_hypernym": 1,
+      "fraction": 0.0018832391713747645
+    },
+    "noun": {
+      "total": 29846,
+      "with_hypernym": 10,
+      "fraction": 0.0003350532734704818
+    },
+    "verb": {
+      "total": 3698,
+      "with_hypernym": 3510,
+      "fraction": 0.9491617090319091
+    }
+  }
+}

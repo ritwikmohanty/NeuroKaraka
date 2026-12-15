@@ -49,3 +49,6 @@ neuro_symbolic_srl/data/indowordnet_cache/
 *.pth
 *.onnx
 *.safetensors
+
+# Trained weights, ONNX exports, logs and benchmark output
+neuro_symbolic_srl/checkpoints/

@@ -13,10 +13,17 @@ Usage:
 """
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import torch
 from transformers import AutoTokenizer
 
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_REPO_ROOT))
+
 from src.data_pipeline.morphology_extractor import MorphologyExtractor
+from src.inference.frame_utils import expand_word_mask_to_subwords
 from src.inference.viterbi_decoder import decode, subword_labels_to_word_labels
 from src.models.crf_layer import LinearChainCRF
 from src.models.encoder import SRLEncoder, load_model_config
@@ -25,7 +32,7 @@ from src.ontology.hypernym_engine import HypernymEngine
 from src.ontology.indowordnet_client import IndoWordNetClient
 from src.ontology.mask_generator import MaskGenerator
 
-CHECKPOINT_PATH = "checkpoints/final_model.pt"
+CHECKPOINT_PATH = _REPO_ROOT / "checkpoints" / "final_model.pt"
 
 
 def _load_models(model_config):
@@ -49,6 +56,7 @@ def _load_models(model_config):
     crf.load_state_dict({k[len("crf."):]: v for k, v in state.items() if k.startswith("crf.")})
     encoder.eval()
     role_scorer.eval()
+    crf.eval()
     return encoder, role_scorer, crf, label_list
 
 
@@ -97,6 +105,13 @@ def main() -> None:
     print("Neuro-Symbolic SRL — Live Demo")
     print("=" * 72)
 
+    if not CHECKPOINT_PATH.exists():
+        sys.exit(
+            f"No checkpoint at {CHECKPOINT_PATH}. Train one first:\n"
+            "  python scripts/train.py --train data/raw/toy_train.conllu "
+            "--epochs 80 --checkpoint-dir checkpoints"
+        )
+
     model_config = load_model_config()
     encoder, role_scorer, crf, label_list = _load_models(model_config)
     tokenizer = AutoTokenizer.from_pretrained(model_config["encoder"]["backbone_name"])
@@ -123,10 +138,7 @@ def main() -> None:
 
     case_markers = [m.case_marker for m in morphology_extractor.extract(tokens)]
     word_mask = mask_generator.generate(lemmas, "खोलना", case_markers)
-    subword_mask = torch.zeros(1, emissions.shape[1], len(label_list))
-    for i, wid in enumerate(word_ids):
-        if wid is not None:
-            subword_mask[0, i] = word_mask[wid]
+    subword_mask = expand_word_mask_to_subwords(word_mask, word_ids, emissions.shape[1])
 
     with_mask_labels = _decode_word_labels(
         emissions, attention_mask, word_ids, crf, label_list, len(tokens), ontology_mask=subword_mask
@@ -163,10 +175,7 @@ def main() -> None:
         )
         case_markers = [m.case_marker for m in morphology_extractor.extract(tokens)]
         word_mask = mask_generator.generate(lemmas, predicate_lemma, case_markers)
-        subword_mask = torch.zeros(1, emissions.shape[1], len(label_list))
-        for i, wid in enumerate(word_ids):
-            if wid is not None:
-                subword_mask[0, i] = word_mask[wid]
+        subword_mask = expand_word_mask_to_subwords(word_mask, word_ids, emissions.shape[1])
         labels = _decode_word_labels(
             emissions, attention_mask, word_ids, crf, label_list, len(tokens), ontology_mask=subword_mask
         )

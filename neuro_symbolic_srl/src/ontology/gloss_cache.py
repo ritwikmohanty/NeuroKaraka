@@ -44,20 +44,37 @@ class GlossEmbeddingCache:
             with open(_MODEL_CONFIG_PATH, encoding="utf-8") as fh:
                 model_name = yaml.safe_load(fh)["wsd_head"]["gloss_encoder_name"]
 
-        self._encoder = SentenceTransformer(model_name)
+        # Pinned to CPU: left to auto-detect, sentence-transformers picks MPS on
+        # Apple Silicon, and those embeddings then mismatch the CPU-resident WSD head.
+        self._encoder = SentenceTransformer(model_name, device="cpu")
         self.embedding_dim = self._encoder.get_embedding_dimension()
 
         self._cache_path = cache_path
         self._cache: Dict[int, torch.Tensor] = {}
+        self._dirty = False
         self._load()
 
     def _load(self) -> None:
         if self._cache_path.exists():
-            self._cache = torch.load(self._cache_path, weights_only=True)
+            self._cache = torch.load(
+                self._cache_path, map_location="cpu", weights_only=True
+            )
 
     def save(self) -> None:
         self._cache_path.parent.mkdir(parents=True, exist_ok=True)
         torch.save(self._cache, self._cache_path)
+        self._dirty = False
+
+    def save_if_dirty(self) -> bool:
+        """Persist the cache only if new embeddings were added since load/save.
+
+        Called at the end of training and on API shutdown, so later runs
+        reuse the embeddings instead of re-encoding every gloss.
+        """
+        if not self._dirty:
+            return False
+        self.save()
+        return True
 
     def _gloss_text(self, synset: "pyiwn.iwn.Synset") -> str:
         text = synset.gloss()
@@ -75,7 +92,9 @@ class GlossEmbeddingCache:
         embedding = self._encoder.encode(
             self._gloss_text(synset), convert_to_tensor=True
         )
+        embedding = embedding.cpu()
         self._cache[synset_id] = embedding
+        self._dirty = True
         return embedding
 
     def candidates(

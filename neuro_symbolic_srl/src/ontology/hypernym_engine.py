@@ -11,8 +11,10 @@ specification (``is_animate``, ``is_location``, ``is_time``,
    synset and every node in its hypernym chain.
 
 Signal (2) is necessary because the bundled pyiwn 0.0.5 data only records a
-HYPERNYMY relation for a small minority of synsets, so chain traversal alone
-is insufficient to reach a root category node for most common nouns.
+HYPERNYMY relation for 8.7% of Hindi synsets, and nearly all of those are
+verbs: just 10 of 29,846 noun synsets have one (``scripts/ontology_coverage.py``).
+For the nouns these gates actually classify, chain traversal almost never
+fires and the keyword/gloss matching does the work.
 """
 from __future__ import annotations
 
