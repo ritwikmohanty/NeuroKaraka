@@ -17,6 +17,7 @@ import torch
 from src.inference.viterbi_decoder import (
     _find_spans,
     batch_viterbi_decode,
+    bio_transition_constraints,
     decode,
     enforce_uniqueness,
     viterbi_decode,
@@ -528,3 +529,40 @@ class TestDecodeEndToEnd:
         labels = decode(emissions, transitions, start, end, label_list)
         assert labels.count("B-ARG0") == 1
         assert labels[2] == "B-ARG0"
+
+
+class TestBioConstraints:
+    label_list = ["O", "B-ARG0", "I-ARG0", "B-ARG1", "I-ARG1"]
+
+    def test_only_same_role_b_or_i_may_precede_an_i_tag(self) -> None:
+        trans, start = bio_transition_constraints(self.label_list)
+        idx = {label: i for i, label in enumerate(self.label_list)}
+        assert trans[idx["B-ARG0"], idx["I-ARG0"]] == 0
+        assert trans[idx["I-ARG0"], idx["I-ARG0"]] == 0
+        assert trans[idx["O"], idx["I-ARG0"]] < -1000
+        assert trans[idx["B-ARG1"], idx["I-ARG0"]] < -1000
+        assert trans[idx["I-ARG0"], idx["B-ARG1"]] == 0
+        assert start[idx["I-ARG0"]] < -1000
+        assert start[idx["B-ARG0"]] == 0
+
+    def test_decode_never_emits_an_orphan_i_tag(self) -> None:
+        num_labels = len(self.label_list)
+        emissions = torch.zeros(3, num_labels)
+        emissions[0, 0] = 1.0  # O
+        emissions[1, 2] = 5.0  # I-ARG0 right after O: ill-formed
+        emissions[2, 0] = 1.0
+        zeros = torch.zeros(num_labels)
+        labels = decode(emissions, torch.zeros(num_labels, num_labels), zeros, zeros, self.label_list)
+        for previous, current in zip(["O"] + labels, labels):
+            if current.startswith("I-"):
+                assert previous in (f"B-{current[2:]}", current)
+
+        unconstrained = decode(
+            emissions,
+            torch.zeros(num_labels, num_labels),
+            zeros,
+            zeros,
+            self.label_list,
+            enforce_bio=False,
+        )
+        assert unconstrained[1] == "I-ARG0"  # the constraint is what changed the output

@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="606" viewBox="0 0 760 606" role="img" font-family="system-ui, -apple-system, 'Segoe UI', 'Noto Sans Devanagari', 'Nirmala UI', sans-serif">
+<title>Effect of the ontology mask on role probabilities</title><desc>Posterior probability of each role per word of &#x27;चाबी ने ताला खोला&#x27;, from the trained CRF with and without the IndoWordNet mask.</desc>
+<rect x="0.5" y="0.5" width="759" height="605" rx="12" fill="#ffffff" stroke="rgba(11,11,11,0.10)"/>
+<text x="24.0" y="34.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">The mask moves चाबी (key) out of ARG0 and into ARGM-INS</text>
+<text x="24.0" y="54.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">P(role | sentence) at each word of “चाबी ने ताला खोला”, trained CRF, with vs. without the IndoWordNet mask</text>
+<rect x="24.0" y="71.0" width="10" height="10" rx="2" fill="#257de0"/>
+<text x="39.0" y="80.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Neural only</text>
+<rect x="136.2" y="71.0" width="10" height="10" rx="2" fill="#f47230"/>
+<text x="151.2" y="80.0" font-size="12" fill="#666666" text-anchor="start" font-weight="400">Neural + ontology mask</text>
+<text x="24.0" y="118.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">चाबी  (key)</text>
+<text x="24.0" y="135.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">mask forbids: ARG0, ARGM-LOC, ARGM-TMP</text>
+<line x1="98.0" y1="144.0" x2="98.0" y2="298.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="98.0" y="312.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">0%</text>
+<line x1="208.0" y1="144.0" x2="208.0" y2="298.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="208.0" y="312.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">50%</text>
+<line x1="318.0" y1="144.0" x2="318.0" y2="298.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="318.0" y="312.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">100%</text>
+<line x1="98.0" y1="144.0" x2="98.0" y2="298.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="90.0" y="167.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG0</text>
+<path d="M98.0,152.0 h202.7 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-202.7 z" fill="#257de0"><title>चाबी · ARG0 · neural only: 94.0%</title></path>
+<text x="308.7" y="161.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">94%</text>
+
+<text x="90.0" y="197.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG1</text>
+<path d="M98.0,182.0 h0.0 a9.237336441900828e-05,9.237336441900828e-05 0 0 1 9.237336441900828e-05,9.237336441900828e-05 v10.0 a9.237336441900828e-05,9.237336441900828e-05 0 0 1 -9.237336441900828e-05,9.237336441900828e-05 h-0.0 z" fill="#257de0"><title>चाबी · ARG1 · neural only: 0.0%</title></path>
+<path d="M98.0,194.0 h0.0 a0.001525130968828134,0.001525130968828134 0 0 1 0.001525130968828134,0.001525130968828134 v10.0 a0.001525130968828134,0.001525130968828134 0 0 1 -0.001525130968828134,0.001525130968828134 h-0.0 z" fill="#f47230"><title>चाबी · ARG1 · with mask: 0.0%</title></path>
+<text x="90.0" y="227.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARGM-INS</text>
+<path d="M98.0,212.0 h9.3 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-9.3 z" fill="#257de0"><title>चाबी · ARGM-INS · neural only: 6.0%</title></path>
+<text x="115.3" y="221.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">6%</text>
+<path d="M98.0,224.0 h216.0 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-216.0 z" fill="#f47230"><title>चाबी · ARGM-INS · with mask: 100.0%</title></path>
+<text x="322.0" y="233.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">100%</text>
+<text x="90.0" y="257.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">O</text>
+<path d="M98.0,242.0 h0.0 a6.301392033947195e-05,6.301392033947195e-05 0 0 1 6.301392033947195e-05,6.301392033947195e-05 v10.0 a6.301392033947195e-05,6.301392033947195e-05 0 0 1 -6.301392033947195e-05,6.301392033947195e-05 h-0.0 z" fill="#257de0"><title>चाबी · O · neural only: 0.0%</title></path>
+<path d="M98.0,254.0 h0.0 a0.0010404890508652898,0.0010404890508652898 0 0 1 0.0010404890508652898,0.0010404890508652898 v10.0 a0.0010404890508652898,0.0010404890508652898 0 0 1 -0.0010404890508652898,0.0010404890508652898 h-0.0 z" fill="#f47230"><title>चाबी · O · with mask: 0.0%</title></path>
+<text x="90.0" y="287.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">other</text>
+<path d="M98.0,272.0 h0.0 a0.0010218255149219146,0.0010218255149219146 0 0 1 0.0010218255149219146,0.0010218255149219146 v10.0 a0.0010218255149219146,0.0010218255149219146 0 0 1 -0.0010218255149219146,0.0010218255149219146 h-0.0 z" fill="#257de0"><title>चाबी · other · neural only: 0.0%</title></path>
+<path d="M98.0,284.0 h0.0 a0.00014547450187363253,0.00014547450187363253 0 0 1 0.00014547450187363253,0.00014547450187363253 v10.0 a0.00014547450187363253,0.00014547450187363253 0 0 1 -0.00014547450187363253,0.00014547450187363253 h-0.0 z" fill="#f47230"><title>चाबी · other · with mask: 0.0%</title></path>
+<text x="396.0" y="118.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">ने  (ergative marker)</text>
+<text x="396.0" y="135.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">postposition: exempt from the gates</text>
+<line x1="470.0" y1="144.0" x2="470.0" y2="298.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="470.0" y="312.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">0%</text>
+<line x1="580.0" y1="144.0" x2="580.0" y2="298.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="580.0" y="312.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">50%</text>
+<line x1="690.0" y1="144.0" x2="690.0" y2="298.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="690.0" y="312.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">100%</text>
+<line x1="470.0" y1="144.0" x2="470.0" y2="298.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="462.0" y="167.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG0</text>
+<path d="M470.0,152.0 h68.1 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-68.1 z" fill="#257de0"><title>ने · ARG0 · neural only: 32.8%</title></path>
+<text x="546.1" y="161.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">33%</text>
+<path d="M470.0,164.0 h0.0 a8.551275925583468e-05,8.551275925583468e-05 0 0 1 8.551275925583468e-05,8.551275925583468e-05 v10.0 a8.551275925583468e-05,8.551275925583468e-05 0 0 1 -8.551275925583468e-05,8.551275925583468e-05 h-0.0 z" fill="#f47230"><title>ने · ARG0 · with mask: 0.0%</title></path>
+<text x="462.0" y="197.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG1</text>
+<path d="M470.0,182.0 h86.5 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-86.5 z" fill="#257de0"><title>ने · ARG1 · neural only: 41.2%</title></path>
+<text x="564.5" y="191.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">41%</text>
+<path d="M470.0,194.0 h0.0 a0.4832549133397803,0.4832549133397803 0 0 1 0.4832549133397803,0.4832549133397803 v9.0 a0.4832549133397803,0.4832549133397803 0 0 1 -0.4832549133397803,0.4832549133397803 h-0.0 z" fill="#f47230"><title>ने · ARG1 · with mask: 0.2%</title></path>
+<text x="462.0" y="227.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARGM-INS</text>
+<path d="M470.0,212.0 h53.3 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-53.3 z" fill="#257de0"><title>ने · ARGM-INS · neural only: 26.1%</title></path>
+<text x="531.3" y="221.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">26%</text>
+<path d="M470.0,224.0 h215.5 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-215.5 z" fill="#f47230"><title>ने · ARGM-INS · with mask: 99.8%</title></path>
+<text x="693.5" y="233.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">100%</text>
+<text x="462.0" y="257.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">O</text>
+<path d="M470.0,242.0 h0.0 a2.454403413842954e-07,2.454403413842954e-07 0 0 1 2.454403413842954e-07,2.454403413842954e-07 v10.0 a2.454403413842954e-07,2.454403413842954e-07 0 0 1 -2.454403413842954e-07,2.454403413842954e-07 h-0.0 z" fill="#257de0"><title>ने · O · neural only: 0.0%</title></path>
+<path d="M470.0,254.0 h0.0 a1.5209783345987438e-09,1.5209783345987438e-09 0 0 1 1.5209783345987438e-09,1.5209783345987438e-09 v10.0 a1.5209783345987438e-09,1.5209783345987438e-09 0 0 1 -1.5209783345987438e-09,1.5209783345987438e-09 h-0.0 z" fill="#f47230"><title>ने · O · with mask: 0.0%</title></path>
+<text x="462.0" y="287.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">other</text>
+<path d="M470.0,272.0 h0.0 a0.0013878371203257522,0.0013878371203257522 0 0 1 0.0013878371203257522,0.0013878371203257522 v10.0 a0.0013878371203257522,0.0013878371203257522 0 0 1 -0.0013878371203257522,0.0013878371203257522 h-0.0 z" fill="#257de0"><title>ने · other · neural only: 0.0%</title></path>
+<path d="M470.0,284.0 h0.0 a0.0002610856404805517,0.0002610856404805517 0 0 1 0.0002610856404805517,0.0002610856404805517 v10.0 a0.0002610856404805517,0.0002610856404805517 0 0 1 -0.0002610856404805517,0.0002610856404805517 h-0.0 z" fill="#f47230"><title>ने · other · with mask: 0.0%</title></path>
+<text x="24.0" y="338.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">ताला  (lock)</text>
+<text x="24.0" y="355.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">mask forbids: ARG0, ARGM-LOC, ARGM-TMP</text>
+<line x1="98.0" y1="364.0" x2="98.0" y2="518.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="98.0" y="532.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">0%</text>
+<line x1="208.0" y1="364.0" x2="208.0" y2="518.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="208.0" y="532.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">50%</text>
+<line x1="318.0" y1="364.0" x2="318.0" y2="518.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="318.0" y="532.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">100%</text>
+<line x1="98.0" y1="364.0" x2="98.0" y2="518.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="90.0" y="387.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG0</text>
+<path d="M98.0,372.0 h0.0 a0.0753106111096713,0.0753106111096713 0 0 1 0.0753106111096713,0.0753106111096713 v9.8 a0.0753106111096713,0.0753106111096713 0 0 1 -0.0753106111096713,0.0753106111096713 h-0.0 z" fill="#257de0"><title>ताला · ARG0 · neural only: 0.0%</title></path>
+
+<text x="90.0" y="417.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG1</text>
+<path d="M98.0,402.0 h215.9 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-215.9 z" fill="#257de0"><title>ताला · ARG1 · neural only: 99.9%</title></path>
+<text x="321.9" y="411.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">100%</text>
+<path d="M98.0,414.0 h215.8 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-215.8 z" fill="#f47230"><title>ताला · ARG1 · with mask: 99.9%</title></path>
+<text x="321.8" y="423.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">100%</text>
+<text x="90.0" y="447.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARGM-INS</text>
+<path d="M98.0,432.0 h0.0 a0.05786181978692184,0.05786181978692184 0 0 1 0.05786181978692184,0.05786181978692184 v9.9 a0.05786181978692184,0.05786181978692184 0 0 1 -0.05786181978692184,0.05786181978692184 h-0.0 z" fill="#257de0"><title>ताला · ARGM-INS · neural only: 0.0%</title></path>
+<path d="M98.0,444.0 h0.0 a0.21707273281208472,0.21707273281208472 0 0 1 0.21707273281208472,0.21707273281208472 v9.6 a0.21707273281208472,0.21707273281208472 0 0 1 -0.21707273281208472,0.21707273281208472 h-0.0 z" fill="#f47230"><title>ताला · ARGM-INS · with mask: 0.1%</title></path>
+<text x="90.0" y="477.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">O</text>
+<path d="M98.0,462.0 h0.0 a0.0048265336590702645,0.0048265336590702645 0 0 1 0.0048265336590702645,0.0048265336590702645 v10.0 a0.0048265336590702645,0.0048265336590702645 0 0 1 -0.0048265336590702645,0.0048265336590702645 h-0.0 z" fill="#257de0"><title>ताला · O · neural only: 0.0%</title></path>
+<path d="M98.0,474.0 h0.0 a0.004781416428158991,0.004781416428158991 0 0 1 0.004781416428158991,0.004781416428158991 v10.0 a0.004781416428158991,0.004781416428158991 0 0 1 -0.004781416428158991,0.004781416428158991 h-0.0 z" fill="#f47230"><title>ताला · O · with mask: 0.0%</title></path>
+<text x="90.0" y="507.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">other</text>
+<path d="M98.0,492.0 h0.0 a0.00133447357256955,0.00133447357256955 0 0 1 0.00133447357256955,0.00133447357256955 v10.0 a0.00133447357256955,0.00133447357256955 0 0 1 -0.00133447357256955,0.00133447357256955 h-0.0 z" fill="#257de0"><title>ताला · other · neural only: 0.0%</title></path>
+<path d="M98.0,504.0 h0.0 a0.0003389524863450788,0.0003389524863450788 0 0 1 0.0003389524863450788,0.0003389524863450788 v10.0 a0.0003389524863450788,0.0003389524863450788 0 0 1 -0.0003389524863450788,0.0003389524863450788 h-0.0 z" fill="#f47230"><title>ताला · other · with mask: 0.0%</title></path>
+<text x="396.0" y="338.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">खोला  (opened)</text>
+<text x="396.0" y="355.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">mask forbids: nothing</text>
+<line x1="470.0" y1="364.0" x2="470.0" y2="518.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="470.0" y="532.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">0%</text>
+<line x1="580.0" y1="364.0" x2="580.0" y2="518.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="580.0" y="532.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">50%</text>
+<line x1="690.0" y1="364.0" x2="690.0" y2="518.0" stroke="#e7e7e7" stroke-width="1"/>
+<text x="690.0" y="532.0" font-size="10" fill="#666666" text-anchor="middle" font-weight="400">100%</text>
+<line x1="470.0" y1="364.0" x2="470.0" y2="518.0" stroke="#c2c2c2" stroke-width="1"/>
+<text x="462.0" y="387.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG0</text>
+<path d="M470.0,372.0 h0.0 a6.697222421081506e-07,6.697222421081506e-07 0 0 1 6.697222421081506e-07,6.697222421081506e-07 v10.0 a6.697222421081506e-07,6.697222421081506e-07 0 0 1 -6.697222421081506e-07,6.697222421081506e-07 h-0.0 z" fill="#257de0"><title>खोला · ARG0 · neural only: 0.0%</title></path>
+<path d="M470.0,384.0 h0.0 a6.68151818317142e-07,6.68151818317142e-07 0 0 1 6.68151818317142e-07,6.68151818317142e-07 v10.0 a6.68151818317142e-07,6.68151818317142e-07 0 0 1 -6.68151818317142e-07,6.68151818317142e-07 h-0.0 z" fill="#f47230"><title>खोला · ARG0 · with mask: 0.0%</title></path>
+<text x="462.0" y="417.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARG1</text>
+<path d="M470.0,402.0 h0.0 a0.1390387780816127,0.1390387780816127 0 0 1 0.1390387780816127,0.1390387780816127 v9.7 a0.1390387780816127,0.1390387780816127 0 0 1 -0.1390387780816127,0.1390387780816127 h-0.0 z" fill="#257de0"><title>खोला · ARG1 · neural only: 0.1%</title></path>
+<path d="M470.0,414.0 h0.0 a0.13899712271268072,0.13899712271268072 0 0 1 0.13899712271268072,0.13899712271268072 v9.7 a0.13899712271268072,0.13899712271268072 0 0 1 -0.13899712271268072,0.13899712271268072 h-0.0 z" fill="#f47230"><title>खोला · ARG1 · with mask: 0.1%</title></path>
+<text x="462.0" y="447.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">ARGM-INS</text>
+<path d="M470.0,432.0 h0.0 a6.665504044003033e-08,6.665504044003033e-08 0 0 1 6.665504044003033e-08,6.665504044003033e-08 v10.0 a6.665504044003033e-08,6.665504044003033e-08 0 0 1 -6.665504044003033e-08,6.665504044003033e-08 h-0.0 z" fill="#257de0"><title>खोला · ARGM-INS · neural only: 0.0%</title></path>
+<path d="M470.0,444.0 h0.0 a6.668332015854952e-08,6.668332015854952e-08 0 0 1 6.668332015854952e-08,6.668332015854952e-08 v10.0 a6.668332015854952e-08,6.668332015854952e-08 0 0 1 -6.668332015854952e-08,6.668332015854952e-08 h-0.0 z" fill="#f47230"><title>खोला · ARGM-INS · with mask: 0.0%</title></path>
+<text x="462.0" y="477.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">O</text>
+<path d="M470.0,462.0 h215.9 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-215.9 z" fill="#257de0"><title>खोला · O · neural only: 99.9%</title></path>
+<text x="693.9" y="471.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">100%</text>
+<path d="M470.0,474.0 h215.9 a4.0,4.0 0 0 1 4.0,4.0 v2.0 a4.0,4.0 0 0 1 -4.0,4.0 h-215.9 z" fill="#f47230"><title>खोला · O · with mask: 99.9%</title></path>
+<text x="693.9" y="483.0" font-size="10" fill="#191919" text-anchor="start" font-weight="400">100%</text>
+<text x="462.0" y="507.0" font-size="11" fill="#191919" text-anchor="end" font-weight="400">other</text>
+<path d="M470.0,492.0 h0.0 a0.0007190724246575186,0.0007190724246575186 0 0 1 0.0007190724246575186,0.0007190724246575186 v10.0 a0.0007190724246575186,0.0007190724246575186 0 0 1 -0.0007190724246575186,0.0007190724246575186 h-0.0 z" fill="#257de0"><title>खोला · other · neural only: 0.0%</title></path>
+
+<text x="24.0" y="568.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">ने has no mask of its own: it moves because the CRF&#x27;s transitions carry the ARGM-INS span from चाबी across its postposition.</text>
+<text x="24.0" y="586.0" font-size="11" fill="#666666" text-anchor="start" font-weight="400">Checkpoint: the toy-corpus model (5 training sentences). Shows the mechanism, not accuracy on unseen Hindi.</text>
+</svg>

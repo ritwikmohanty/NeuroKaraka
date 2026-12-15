@@ -262,6 +262,39 @@ class TestSentenceToBio:
         # the leftmost token of the span (बड़ा), not the karaka-bearing head.
         assert tags == ["B-ARG0", "I-ARG0", "I-ARG0", "O"]
 
+    # "राम ने किताब पढ़कर खाना खाया" — "Ram, having read the book, ate food".
+    # किताब is the k2 of the participle पढ़कर, not of the root खाया.
+    _CONJUNCTIVE_PARTICIPLE = dict(
+        tokens=["राम", "ने", "किताब", "पढ़कर", "खाना", "खाया"],
+        lemmas=["राम", "ने", "किताब", "पढ़ना", "खाना", "खाना"],
+        upos=["PROPN", "ADP", "NOUN", "VERB", "NOUN", "VERB"],
+        heads=[6, 1, 4, 6, 6, 0],
+        deprels=["k1", "lwg__psp", "k2", "vmod", "k2", "root"],
+    )
+
+    def test_karakas_of_an_embedded_verb_are_not_arguments_of_the_root(self) -> None:
+        sentence = ConllSentence(**self._CONJUNCTIVE_PARTICIPLE)
+        tags = sentence_to_bio(sentence)
+        assert tags == ["B-ARG0", "I-ARG0", "O", "O", "B-ARG1", "O"]
+
+    def test_explicit_predicate_index_selects_that_verbs_frame(self) -> None:
+        sentence = ConllSentence(**self._CONJUNCTIVE_PARTICIPLE)
+        tags = sentence_to_bio(sentence, predicate_index=3)  # the frame of पढ़कर
+        assert tags == ["O", "O", "B-ARG1", "O", "O", "O"]
+
+    def test_discontinuous_subtree_still_yields_well_formed_bio(self) -> None:
+        # बच्चा's subtree is {1, 3} (token 2 belongs elsewhere): only the block
+        # containing the karaka token is tagged, so no I- follows an O.
+        sentence = ConllSentence(
+            tokens=["बड़ा", "सेब", "बच्चा", "खाया"],
+            lemmas=["बड़ा", "सेब", "बच्चा", "खाना"],
+            upos=["ADJ", "NOUN", "NOUN", "VERB"],
+            heads=[3, 4, 4, 0],
+            deprels=["amod", "k2", "k1", "root"],
+        )
+        tags = sentence_to_bio(sentence)
+        assert tags == ["O", "B-ARG1", "B-ARG0", "O"]
+
     def test_unmapped_karaka_code_is_ignored(self) -> None:
         sentence = ConllSentence(
             tokens=["a", "b"],

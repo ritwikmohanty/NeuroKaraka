@@ -114,3 +114,22 @@ class TestUniquenessAcrossPipeline:
             frame = pipeline.parse(tokens, lemmas, predicate_index=predicate_index)
             assert frame["word_labels"].count("B-ARG0") <= 1
             assert frame["word_labels"].count("B-ARG1") <= 1
+
+
+class TestInferenceIsDeterministic:
+    def test_all_submodules_are_in_eval_mode(self, pipeline: SRLPipeline) -> None:
+        for module in (pipeline.encoder, pipeline.role_scorer, pipeline.wsd_head, pipeline.crf):
+            assert not module.training
+
+    def test_repeated_parses_agree(self, pipeline: SRLPipeline) -> None:
+        tokens = ["पुलिस", "ने", "दूरबीन", "से", "चोर", "को", "देखा"]
+        lemmas = ["पुलिस", "ने", "दूरबीन", "से", "चोर", "को", "देखना"]
+        first = pipeline.parse(tokens, lemmas, predicate_index=6)
+        for _ in range(3):
+            assert pipeline.parse(tokens, lemmas, predicate_index=6) == first
+
+    def test_out_of_range_predicate_raises_value_error(self, pipeline: SRLPipeline) -> None:
+        import pytest
+
+        with pytest.raises(ValueError):
+            pipeline.parse(["राम", "गया"], ["राम", "जाना"], predicate_index=5)

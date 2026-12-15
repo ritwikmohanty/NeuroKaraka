@@ -11,15 +11,17 @@ loads). The intermediate FP32 graph (~1 GB) is deleted afterwards unless
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import torch
 
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_REPO_ROOT))
+
 from src.inference.onnx_exporter import export_to_onnx, quantize_to_int8
 from src.models.encoder import SRLEncoder, load_model_config
 from src.models.role_scorer import RoleScorer
-
-_REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
 def main() -> None:
@@ -29,6 +31,12 @@ def main() -> None:
     )
     parser.add_argument("--output-dir", default=str(_REPO_ROOT / "checkpoints"))
     parser.add_argument("--keep-fp32", action="store_true")
+    parser.add_argument(
+        "--size-target-mb",
+        type=float,
+        default=160.0,
+        help="Report whether the INT8 model meets this size budget (MB).",
+    )
     args = parser.parse_args()
 
     model_config = load_model_config()
@@ -55,7 +63,10 @@ def main() -> None:
     int8_path = quantize_to_int8(fp32_path, output_dir / "srl_net_int8.onnx")
 
     print(f"FP32 ONNX: {fp32_path.stat().st_size / 1e6:.0f} MB")
-    print(f"INT8 ONNX: {int8_path.stat().st_size / 1e6:.0f} MB -> {int8_path}")
+    int8_mb = int8_path.stat().st_size / 1e6
+    print(f"INT8 ONNX: {int8_mb:.0f} MB -> {int8_path}")
+    verdict = "MEETS" if int8_mb <= args.size_target_mb else "MISSES"
+    print(f"{verdict} the {args.size_target_mb:.0f} MB size target")
 
     if not args.keep_fp32:
         fp32_path.unlink()

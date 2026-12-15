@@ -7,13 +7,18 @@ with differential learning rates (backbone vs. BiLSTM/role-scorer/CRF/WSD
 heads) and a linear-warmup/cosine-decay schedule. Validation reports
 span-level Macro-F1 via ``seqeval``, with early stopping.
 
+Every run writes ``history.json`` (per-epoch loss / val F1 / mask-conflict
+counts) and ``run_config.json`` (seed, device, data paths, both config files)
+next to its checkpoints, so any reported number traces back to a logged run.
+
 Usage:
-    python scripts/train.py --train data/processed/train.conllu \
-        --val data/processed/val.conllu
+    python scripts/train.py --train data/raw/toy_train.conllu \
+        --val data/raw/toy_val.conllu --checkpoint-dir checkpoints --seed 42
 """
 from __future__ import annotations
 
 import argparse
+import json
 import random
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -23,7 +28,7 @@ import torch
 import torch.nn as nn
 import yaml
 from seqeval.metrics import classification_report, f1_score
-from transformers import get_cosine_schedule_with_warmup
+from transformers import get_cosine_schedule_with_warmup, set_seed
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 import sys
@@ -33,6 +38,7 @@ sys.path.insert(0, str(_REPO_ROOT))
 from src.data_pipeline.dataset import LABEL_PAD_ID, SRLCollator, SRLDataset, SRLExample
 from src.data_pipeline.hdtb_parser import build_examples_from_conllu
 from src.data_pipeline.morphology_extractor import MorphologyExtractor
+from src.inference.frame_utils import expand_word_mask_to_subwords
 from src.inference.viterbi_decoder import decode, subword_labels_to_word_labels
 from src.models.crf_layer import LinearChainCRF
 from src.models.encoder import SRLEncoder, load_model_config
@@ -113,6 +119,20 @@ def iterate_batches(
     return batches
 
 
+def resolve_device(requested: str) -> torch.device:
+    """Map ``training_config.yaml``'s ``device`` value (or a CLI override) to a torch device."""
+    if requested in ("cuda_if_available", "auto"):
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return torch.device(requested)
+
+
+def move_batch_to_device(batch: Dict[str, object], device: torch.device) -> Dict[str, object]:
+    return {
+        key: value.to(device) if isinstance(value, torch.Tensor) else value
+        for key, value in batch.items()
+    }
+
+
 def build_batch_ontology_mask(
     examples: List[SRLExample],
     word_ids_batch: List[List[Optional[int]]],
@@ -128,10 +148,35 @@ def build_batch_ontology_mask(
         word_level_mask = mask_generator.generate(
             lemmas, example.predicate_lemma or lemmas[example.predicate_index], case_markers
         )
-        for i, word_id in enumerate(word_ids_batch[b]):
-            if word_id is not None:
-                mask[b, i] = word_level_mask[word_id]
+        mask[b] = expand_word_mask_to_subwords(word_level_mask, word_ids_batch[b], seq_len)[0]
     return mask
+
+
+def unmask_gold_labels(
+    ontology_mask: torch.Tensor, label_ids: torch.Tensor
+) -> Tuple[torch.Tensor, int]:
+    """Zero the mask wherever it forbids a position's own gold label.
+
+    The selectional-restriction gates in ``MaskGenerator`` are per-token, but
+    a gold argument span also contains modifiers — e.g. the adjective in
+    "बड़ा बच्चा ने" is part of the ARG0 span yet is not itself animate. Left
+    alone, such a position contributes a constant ~10000 to the CRF loss
+    that no parameter can reduce, swamping the logged loss and pushing that
+    emission up for nothing. Training therefore never masks a gold label;
+    inference still applies the full mask. Returns the adjusted mask and the
+    number of (real, non-padding) positions where a conflict was found, so
+    how often the ontology disagrees with the annotation stays visible.
+    """
+    valid = label_ids != LABEL_PAD_ID
+    gold = label_ids.clamp(min=0).unsqueeze(-1)  # (B, N, 1)
+    gold_mask_value = ontology_mask.gather(-1, gold).squeeze(-1)  # (B, N)
+    conflicts = valid & (gold_mask_value != 0)
+    if not conflicts.any():
+        return ontology_mask, 0
+    adjusted = ontology_mask.clone()
+    batch_idx, pos_idx = conflicts.nonzero(as_tuple=True)
+    adjusted[batch_idx, pos_idx, label_ids[batch_idx, pos_idx]] = 0.0
+    return adjusted, int(conflicts.sum().item())
 
 
 _MORPHOLOGY_EXTRACTOR = MorphologyExtractor()
@@ -185,12 +230,18 @@ def compute_loss(
     label_list: List[str],
     max_candidates: int,
     lambda_wsd: float,
-) -> torch.Tensor:
+) -> Tuple[torch.Tensor, int]:
+    """Returns ``(total_loss, num_gold_mask_conflicts)``."""
     _, neural_emissions, predicate_hidden = model.encode_and_score(batch)
+    device = neural_emissions.device
 
     ontology_mask = build_batch_ontology_mask(
         examples, batch["word_ids"], batch["input_ids"].shape[1], mask_generator, label_list
     )
+    ontology_mask, num_conflicts = unmask_gold_labels(
+        ontology_mask, batch["label_ids"].cpu()
+    )
+    ontology_mask = ontology_mask.to(device)
 
     tags = batch["label_ids"].clone()
     tags[tags == LABEL_PAD_ID] = 0  # CRF requires valid indices at masked positions
@@ -201,6 +252,9 @@ def compute_loss(
     gloss_embeddings, candidate_mask, gold_indices = build_wsd_targets(
         examples, gloss_cache, max_candidates
     )
+    gloss_embeddings = gloss_embeddings.to(device)
+    candidate_mask = candidate_mask.to(device)
+    gold_indices = gold_indices.to(device)
     _, wsd_logits = model.wsd_head(predicate_hidden, gloss_embeddings, candidate_mask)
     has_gold = gold_indices != LABEL_PAD_ID
     if has_gold.any():
@@ -208,9 +262,9 @@ def compute_loss(
             wsd_logits[has_gold], gold_indices[has_gold], reduction="mean"
         )
     else:
-        wsd_loss = torch.tensor(0.0, device=neural_emissions.device)
+        wsd_loss = torch.tensor(0.0, device=device)
 
-    return crf_loss + lambda_wsd * wsd_loss
+    return crf_loss + lambda_wsd * wsd_loss, num_conflicts
 
 
 @torch.no_grad()
@@ -220,13 +274,15 @@ def evaluate(
     collator: SRLCollator,
     mask_generator: MaskGenerator,
     label_list: List[str],
+    device: Optional[torch.device] = None,
 ) -> Dict[str, object]:
     model.eval()
+    device = device or next(model.parameters()).device
     gold_sequences, pred_sequences = [], []
 
     for idx, example in enumerate(dataset.examples):
         item = dataset[idx]
-        batch = collator([item])
+        batch = move_batch_to_device(collator([item]), device)
         _, neural_emissions, _ = model.encode_and_score(batch)
 
         lemmas = example.lemmas or example.tokens
@@ -235,10 +291,9 @@ def evaluate(
             lemmas, example.predicate_lemma or lemmas[example.predicate_index], case_markers
         )
         word_ids = batch["word_ids"][0]
-        subword_mask = torch.zeros(1, neural_emissions.shape[1], len(label_list))
-        for i, word_id in enumerate(word_ids):
-            if word_id is not None:
-                subword_mask[0, i] = word_level_mask[word_id]
+        subword_mask = expand_word_mask_to_subwords(
+            word_level_mask, word_ids, neural_emissions.shape[1], device=device
+        )
 
         phi = model.crf.combine_emissions(neural_emissions, subword_mask)[0]
         subword_labels = decode(
@@ -257,7 +312,7 @@ def evaluate(
         pred_sequences.append(word_labels)
 
     model.train()
-    macro_f1 = f1_score(gold_sequences, pred_sequences, average="macro")
+    macro_f1 = float(f1_score(gold_sequences, pred_sequences, average="macro"))
     report = classification_report(gold_sequences, pred_sequences, zero_division=0)
     return {"macro_f1": macro_f1, "report": report}
 
@@ -267,14 +322,18 @@ def train(
     val_path: Optional[str] = None,
     num_epochs: Optional[int] = None,
     checkpoint_dir: Optional[str] = None,
+    seed: Optional[int] = None,
+    device: Optional[str] = None,
+    verbose: bool = True,
 ) -> Dict[str, object]:
     with open(_MODEL_CONFIG_PATH, encoding="utf-8") as fh:
         model_config = yaml.safe_load(fh)
     with open(_TRAINING_CONFIG_PATH, encoding="utf-8") as fh:
         training_config = yaml.safe_load(fh)
 
-    torch.manual_seed(model_config["seed"])
-    random.seed(model_config["seed"])
+    seed = seed if seed is not None else training_config.get("seed", model_config["seed"])
+    set_seed(seed)  # python `random`, numpy and torch (incl. CUDA) in one call
+    torch_device = resolve_device(device or training_config.get("device", "cpu"))
 
     label_list = model_config["crf"]["label_set"]
     label_to_id = {label: i for i, label in enumerate(label_list)}
@@ -293,7 +352,7 @@ def train(
     mask_generator = MaskGenerator(hypernym_engine=hypernym_engine)
     gloss_cache = GlossEmbeddingCache(iwn_client=iwn_client)
 
-    model = SRLModel(model_config, len(label_list), gloss_cache.embedding_dim)
+    model = SRLModel(model_config, len(label_list), gloss_cache.embedding_dim).to(torch_device)
     optimizer = build_optimizer(model, training_config)
 
     batch_size = training_config["data"]["batch_size"]
@@ -312,16 +371,41 @@ def train(
     epochs_without_improvement = 0
     history = []
 
+    run_dir = Path(checkpoint_dir) if checkpoint_dir is not None else None
+    if run_dir is not None:
+        run_dir.mkdir(parents=True, exist_ok=True)
+        (run_dir / "run_config.json").write_text(
+            json.dumps(
+                {
+                    "seed": seed,
+                    "device": str(torch_device),
+                    "train_path": str(train_path),
+                    "val_path": None if val_path is None else str(val_path),
+                    "num_train_examples": len(train_dataset),
+                    "num_val_examples": 0 if val_dataset is None else len(val_dataset),
+                    "num_epochs": num_epochs,
+                    "model_config": model_config,
+                    "training_config": training_config,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
     for epoch in range(num_epochs):
         model.train()
         batches = iterate_batches(train_dataset, collator, batch_size, shuffle=True)
         epoch_loss = 0.0
+        epoch_conflicts = 0
         for examples, batch in batches:
+            batch = move_batch_to_device(batch, torch_device)
             optimizer.zero_grad()
-            loss = compute_loss(
+            loss, num_conflicts = compute_loss(
                 model, batch, examples, mask_generator, gloss_cache, label_list,
                 max_candidates, lambda_wsd,
             )
+            epoch_conflicts += num_conflicts
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_grad_norm)
             optimizer.step()
@@ -329,28 +413,37 @@ def train(
             epoch_loss += loss.item()
 
         avg_loss = epoch_loss / len(batches)
-        epoch_result = {"epoch": epoch, "train_loss": avg_loss}
+        epoch_result = {
+            "epoch": epoch,
+            "train_loss": avg_loss,
+            "gold_mask_conflicts": epoch_conflicts,
+        }
 
         if val_dataset is not None:
-            metrics = evaluate(model, val_dataset, collator, mask_generator, label_list)
+            metrics = evaluate(
+                model, val_dataset, collator, mask_generator, label_list, torch_device
+            )
             epoch_result["val_macro_f1"] = metrics["macro_f1"]
             if metrics["macro_f1"] > best_macro_f1:
                 best_macro_f1 = metrics["macro_f1"]
                 epochs_without_improvement = 0
-                if checkpoint_dir is not None:
-                    Path(checkpoint_dir).mkdir(parents=True, exist_ok=True)
-                    torch.save(model.state_dict(), Path(checkpoint_dir) / "best_model.pt")
+                if run_dir is not None:
+                    torch.save(model.state_dict(), run_dir / "best_model.pt")
             else:
                 epochs_without_improvement += 1
 
         history.append(epoch_result)
+        if verbose:
+            print(epoch_result, flush=True)
+        if run_dir is not None:
+            (run_dir / "history.json").write_text(json.dumps(history, indent=2), encoding="utf-8")
 
         if val_dataset is not None and epochs_without_improvement >= patience:
             break
 
-    if checkpoint_dir is not None:
-        Path(checkpoint_dir).mkdir(parents=True, exist_ok=True)
-        torch.save(model.state_dict(), Path(checkpoint_dir) / "final_model.pt")
+    if run_dir is not None:
+        torch.save(model.state_dict(), run_dir / "final_model.pt")
+    gloss_cache.save_if_dirty()
 
     return {"model": model, "history": history, "best_val_macro_f1": best_macro_f1}
 
@@ -361,11 +454,21 @@ def main() -> None:
     parser.add_argument("--val", default=None, help="Path to validation CoNLL-U file")
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--checkpoint-dir", default=None)
+    parser.add_argument(
+        "--seed", type=int, default=None, help="Overrides training_config.yaml's seed."
+    )
+    parser.add_argument(
+        "--device",
+        default=None,
+        help="cpu / cuda / cuda:0 / mps; defaults to training_config.yaml's `device`.",
+    )
     args = parser.parse_args()
 
-    result = train(args.train, args.val, args.epochs, args.checkpoint_dir)
-    for epoch_result in result["history"]:
-        print(epoch_result)
+    result = train(
+        args.train, args.val, args.epochs, args.checkpoint_dir, seed=args.seed, device=args.device
+    )
+    if result["best_val_macro_f1"] >= 0:
+        print(f"best val Macro-F1: {result['best_val_macro_f1']:.4f}")
 
 
 if __name__ == "__main__":

@@ -14,14 +14,9 @@ it: a timed script plus prepared answers to likely questions.
 
 ## 0. The one thing to know first
 
-A `git clone` alone will **not** give you a working demo, for two reasons:
+A `git clone` alone will **not** give you a working demo:
 
-1. **Some files aren't committed yet.** As of this writing, the API
-   (`api/main.py`, `api/schemas.py`), the lemmatizer, the ONNX exporter,
-   `scripts/demo.py`, `scripts/export_onnx.py`, `scripts/benchmark_latency.py`
-   and three test files are **untracked**, and `train.py`/`pipeline.py`/
-   `test_morphology.py` have uncommitted edits. Commit and push them from the
-   Windows machine first (Section 1).
+1. All source files are committed now, so a clone has the full code.
 2. **Trained weights are git-ignored** (`*.pt`, `*.onnx` in `.gitignore`;
    `final_model.pt` is ~1 GB). You must either copy the weights across or
    retrain on the Mac (Section 3).
@@ -154,7 +149,7 @@ before trusting it on stage.
 ```bash
 source .venv/bin/activate        # if not already active
 export HF_HUB_OFFLINE=1          # only AFTER the first run has cached everything
-pytest tests/ -q                 # expect: 130 passed
+pytest tests/ -q                 # expect: 144 passed (test_onnx_export needs ~1.5 GB free disk)
 python scripts/demo.py
 ```
 
@@ -243,8 +238,10 @@ python scripts/benchmark_latency.py --onnx-model checkpoints/srl_net_int8.onnx
 ```
 
 My Windows numbers: p50 ≈ 18.1 ms, **p95 ≈ 20.8 ms** (target ≤ 20 ms — narrowly
-missed), p99 ≈ 21.6 ms. **Your Mac will give different numbers** — run it
-beforehand and quote *your* measured figures, not mine.
+missed), p99 ≈ 21.6 ms. On the Apple M1 the logged sweep in the README
+(`docs/figures/data/latency_sweep.json`) gave p95 16.9 ms for the 7-word
+sentence on one thread. Numbers depend on the machine and on background
+load, so run it beforehand and quote figures you measured yourself.
 
 ---
 
@@ -319,7 +316,10 @@ adapt the wording to sound like you.*
 > openly accessible.
 >
 > Second: IndoWordNet's free data only records explicit hypernym — 'is-a' —
-> chains for about 9% of entries; I measured 3,577 out of 40,360. So I
+> chains for about 9% of entries; I measured 3,522 out of 40,360 (8.7%) —
+> `scripts/ontology_coverage.py` reproduces it. And when I broke it down by
+> part of speech, almost all of those are verbs: only 10 of about 30,000
+> noun synsets have a hypernym, and nouns are what the animacy check needs. So I
 > couldn't just walk up an 'is-a' tree to check animacy. I combined that
 > with dictionary-gloss keyword matching, and I found a specific gap:
 > professions like 'police' and 'thief' aren't defined with an animacy word
@@ -364,7 +364,7 @@ adapt the wording to sound like you.*
 > "I don't have a trustworthy F1 number — that needs the full treebank, which
 > I couldn't verify access to. What I can show is a fully implemented
 > architecture, a constraint mechanism demonstrated on three linguistically
-> motivated cases, and 130 unit and integration tests."
+> motivated cases, and 144 unit and integration tests."
 
 **You trained on these exact sentences — isn't the demo just memorization?**
 > "Yes, for the core-role labels on these sentences — I said so up front; it

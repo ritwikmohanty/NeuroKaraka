@@ -15,6 +15,7 @@ import yaml
 from transformers import AutoTokenizer
 
 from src.data_pipeline.morphology_extractor import MorphologyExtractor
+from src.inference.frame_utils import expand_word_mask_to_subwords, extract_arguments
 from src.inference.viterbi_decoder import decode, subword_labels_to_word_labels
 from src.models.crf_layer import LinearChainCRF
 from src.models.encoder import SRLEncoder, load_model_config
@@ -40,30 +41,6 @@ class Frame(TypedDict):
     predicate: Dict[str, object]
     arguments: List[Argument]
     word_labels: List[str]
-
-
-def _extract_arguments(tokens: List[str], word_labels: List[str]) -> List[Argument]:
-    arguments: List[Argument] = []
-    i, n = 0, len(word_labels)
-    while i < n:
-        tag = word_labels[i]
-        if tag.startswith("B-"):
-            role = tag[2:]
-            start = i
-            j = i + 1
-            while j < n and word_labels[j] == f"I-{role}":
-                j += 1
-            arguments.append(
-                {
-                    "span": [start, j - 1],
-                    "text": " ".join(tokens[start:j]),
-                    "role": role,
-                }
-            )
-            i = j
-        else:
-            i += 1
-    return arguments
 
 
 class SRLPipeline:
@@ -101,6 +78,20 @@ class SRLPipeline:
             projection_dim=self.model_config["wsd_head"]["projection_dim"],
         ).to(self.device)
         self.crf = LinearChainCRF(num_labels=len(self.label_list)).to(self.device)
+        # nn.Modules start in training mode: without this, MuRIL's, the
+        # BiLSTM's and the role scorer's dropout stay active at inference
+        # and the same sentence can decode differently from call to call.
+        self.eval()
+
+        self.max_subwords = min(
+            self.encoder.backbone.config.max_position_embeddings,
+            self.tokenizer.model_max_length,
+        )
+
+    def eval(self) -> "SRLPipeline":
+        for module in (self.encoder, self.role_scorer, self.wsd_head, self.crf):
+            module.eval()
+        return self
 
     def load_checkpoint(self, path: Path) -> None:
         """Load weights saved by ``scripts/train.py``'s ``SRLModel.state_dict()``.
@@ -124,6 +115,7 @@ class SRLPipeline:
                 if key.startswith(prefix)
             }
             module.load_state_dict(sub_state)
+        self.eval()
 
     def parse(
         self,
@@ -132,6 +124,14 @@ class SRLPipeline:
         predicate_index: int,
     ) -> Frame:
         """Parse one word-tokenized, lemmatized sentence around its predicate."""
+        if len(tokens) != len(lemmas):
+            raise ValueError(
+                f"got {len(tokens)} tokens but {len(lemmas)} lemmas; they must align"
+            )
+        if not 0 <= predicate_index < len(tokens):
+            raise ValueError(
+                f"predicate_index {predicate_index} out of range for {len(tokens)} tokens"
+            )
         predicate_lemma = lemmas[predicate_index]
 
         morph = self.morphology_extractor.extract(tokens)
@@ -141,6 +141,11 @@ class SRLPipeline:
 
         encoding = self.tokenizer(tokens, is_split_into_words=True)
         word_ids = encoding.word_ids()
+        if len(word_ids) > self.max_subwords:
+            raise ValueError(
+                f"sentence is {len(word_ids)} subwords long; the backbone accepts "
+                f"at most {self.max_subwords}"
+            )
 
         input_ids = torch.tensor([encoding["input_ids"]], device=self.device)
         attention_mask = torch.tensor([encoding["attention_mask"]], device=self.device)
@@ -169,12 +174,9 @@ class SRLPipeline:
         word_level_mask = self.mask_generator.generate(
             lemmas, predicate_lemma, case_markers
         )
-        subword_mask = torch.zeros(
-            1, len(word_ids), len(self.label_list), device=self.device
+        subword_mask = expand_word_mask_to_subwords(
+            word_level_mask, word_ids, device=self.device
         )
-        for i, word_id in enumerate(word_ids):
-            if word_id is not None:
-                subword_mask[0, i] = word_level_mask[word_id]
 
         phi = self.crf.combine_emissions(neural_emissions, subword_mask)[0]
 
@@ -189,7 +191,7 @@ class SRLPipeline:
         word_labels = subword_labels_to_word_labels(
             subword_labels, word_ids, len(tokens)
         )
-        arguments = _extract_arguments(tokens, word_labels)
+        arguments = extract_arguments(tokens, word_labels)
 
         return {
             "predicate": {
